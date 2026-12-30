@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DreamSnap AI - Photo Generator</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #121929;
+      --accent: #2563eb;
+      --accent-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      padding: 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    header .logo {
+      font-size: 24px;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Generator Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 72px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      resize: none;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: #3b82f6;
+    }
+
+    /* Style Tags */
+    .styles-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scroll-behavior: smooth;
+    }
+
+    .styles-grid::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .styles-grid::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 2px;
+    }
+
+    .style-chip {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      background: #18233a;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .style-chip.active {
+      background: var(--accent-gradient);
+      border-color: transparent;
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Button */
+    .gen-btn {
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .gen-btn:active {
+      opacity: 0.85;
+    }
+
+    .gen-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Display / Result Section */
+    .result-container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      text-align: center;
+      padding: 40px 10px;
+    }
+
+    .result-placeholder .icon {
+      font-size: 44px;
+      opacity: 0.7;
+    }
+
+    /* Image Display */
+    .output-img {
+      display: none;
+      width: 100%;
+      max-height: 380px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    /* Action Buttons */
+    .actions {
+      display: none;
+      width: 100%;
+      margin-top: 12px;
+      gap: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #18233a;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .action-btn.primary {
+      background: #0284c7;
+      border-color: #0369a1;
+    }
+
+    /* Loader */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(59, 130, 246, 0.1);
+      border-top: 4px solid #3b82f6;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loader p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🎨</div>
+    <div>
+      <h1>DreamSnap AI</h1>
+      <p>Instant AI Photo Generator</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="label">Write your prompt / Kuch bhi likho:</div>
+      <textarea id="promptInput" placeholder="A futuristic robot drinking chai in Delhi streets, cinematic lighting, 8k..."></textarea>
+
+      <div class="label">Choose Style:</div>
+      <div class="styles-grid" id="styleContainer">
+        <span class="style-chip active" data-style="">None (Default)</span>
+        <span class="style-chip" data-style="cinematic lighting, photorealistic, 8k, detailed portrait">Cinematic</span>
+        <span class="style-chip" data-style="japanese anime style, vibrant colors, studio ghibli">Anime</span>
+        <span class="style-chip" data-style="cyberpunk neon, futuristic sci-fi city, night life">Cyberpunk</span>
+        <span class="style-chip" data-style="3D animated style, disney pixar aesthetic, colorful">3D Render</span>
+        <span class="style-chip" data-style="oil painting, textured canvas, classical art style">Oil Painting</span>
+        <span class="style-chip" data-style="pencil sketch, hand drawn, monochrome, detailed shading">Sketch</span>
+        <span class="style-chip" data-style="vintage film photograph, 35mm film grain, 1990s retro">Vintage Photo</span>
+      </div>
+
+      <button class="gen-btn" id="genBtn">✨ Generate AI Photo</button>
+    </div>
+
+    <div class="result-container">
+      <!-- Placeholder -->
+      <div class="result-placeholder" id="placeholder">
+        <div class="icon">🖼️</div>
+        <p>Aapka AI photo yahan dikhega</p>
+        <p style="font-size: 11px;">Prompt likho aur Generate button dabao</p>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <p id="loaderText">AI painting your imagination...</p>
+      </div>
+
+      <!-- Image Output -->
+      <img id="outputImg" class="output-img" alt="AI Generated Output" />
+
+      <!-- Action Buttons -->
+      <div class="actions" id="actionPanel">
+        <a id="downloadBtn" class="action-btn primary" href="#" download="ai-photo.jpg">⬇ Download</a>
+        <button id="shareBtn" class="action-btn">🔗 Share Link</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const promptInput = document.getElementById("promptInput");
+    const styleChips = document.querySelectorAll(".style-chip");
+    const genBtn = document.getElementById("genBtn");
+    const placeholder = document.getElementById("placeholder");
+    const loader = document.getElementById("loader");
+    const outputImg = document.getElementById("outputImg");
+    const actionPanel = document.getElementById("actionPanel");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const shareBtn = document.getElementById("shareBtn");
+
+    let selectedStyle = "";
+
+    // Style chips handling
+    styleChips.forEach(chip => {
+      chip.addEventListener("click", () => {
+        styleChips.forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedStyle = chip.getAttribute("data-style");
+      });
+    });
+
+    // Generate Action
+    genBtn.addEventListener("click", async () => {
+      let promptText = promptInput.value.trim();
+      if (!promptText) {
+        alert("Pehle kuch likho bhai!");
+        return;
+      }
+
+      // Append style text if selected
+      if (selectedStyle) {
+        promptText += `, ${selectedStyle}`;
+      }
+
+      // UI States
+      placeholder.style.display = "none";
+      outputImg.style.display = "none";
+      actionPanel.style.display = "none";
+      loader.style.display = "flex";
+      genBtn.disabled = true;
+      genBtn.textContent = "Generating...";
+
+      // Free reliable image generation endpoint (Pollinations AI)
+      const encodedPrompt = encodeURIComponent(promptText);
+      const seed = Math.floor(Math.random() * 9999999);
+      const imageUrl = `https://image.pollinations.ai/p/${encodedPrompt}?width=1024&height=1024&seed=${seed}&nologo=true`;
+
+      try {
+        // Image fetch testing / pre-loading
+        const img = new Image();
+        img.src = imageUrl;
+
+        img.onload = () => {
+          outputImg.src = imageUrl;
+          downloadBtn.href = imageUrl;
+          
+          loader.style.display = "none";
+          outputImg.style.display = "block";
+          actionPanel.style.display = "flex";
+          genBtn.disabled = false;
+          genBtn.innerHTML = "✨ Generate AI Photo";
+        };
+
+        img.onerror = () => {
+          throw new Error("Failed to load image");
+        };
+
+      } catch (err) {
+        loader.style.display = "none";
+        placeholder.style.display = "flex";
+        genBtn.disabled = false;
+        genBtn.innerHTML = "✨ Generate AI Photo";
+        alert("Error: Photo generate nahi ho payi. Dobara try karein!");
+      }
+    });
+
+    // Share button
+    shareBtn.addEventListener("click", () => {
+      if (navigator.share) {
+        navigator.share({
+          title: "My AI Photo",
+          text: `Check out what I made with DreamSnap AI: "${promptInput.value}"`,
+          url: outputImg.src
+        }).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(outputImg.src);
+        alert("Image link copied to clipboard!");
+      }
+    });
+  </script>
+</body>
+</html>
